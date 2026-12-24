@@ -1,0 +1,28 @@
+services:
+  n8n:
+    image: n8nio/n8n:2.50.19
+    env_file: .env
+    environment:
+      GENERIC_TIMEZONE: Etc/UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      # Workflows may not read environment variables, so secrets stay out.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      # Shows the mock messages in `docker compose logs`.
+      CODE_ENABLE_STDOUT: "true"
+      # Failed runs keep their data for three days, successful runs keep none.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "72"
+    extra_hosts:
+      # Lets n8n reach a Convex backend running on this machine.
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./setup.sh:/lendloop/setup.sh:ro
+      - ./workflows:/lendloop/workflows:ro
+    entrypoint: ["/bin/sh", "-c", "sh /lendloop/setup.sh && exec n8n start"]
+    restart: unless-stopped
+
+volumes:
+  n8n-data:
